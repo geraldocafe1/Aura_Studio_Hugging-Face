@@ -1,0 +1,7 @@
+huggingface_hub
+python-dotenv
+pillow
+gradio_client
+fastapi
+uvicorn
+python-multipart

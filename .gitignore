@@ -1,0 +1,23 @@
+# Ambiente virtual e cache Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Segredos e variáveis de ambiente (NUNCA versionar o .env!)
+.env
+.env.local
+.env.*.local
+
+# Imagens e arquivos locais gerados pelo usuário
+referencias/
+imagens_geradas/
+imagem_gerada_*.png
+*.zip
+
+# IDE / Sistema Operacional
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
