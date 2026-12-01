@@ -258,9 +258,6 @@ def gerar_imagem_core(
     fallback_note = None
 
     if ref_path is not None:
-        # Com uma foto ativa, nunca usar o gerador de texto puro: encaminhar para ediÃ§Ã£o com imagem.
-        if ref_model == "hidream-vision":
-            ref_model = "flux-kontext"
         cfg = REF_MODEL_SPACES.get(ref_model, REF_MODEL_SPACES["flux-kontext"])
         desc_extra = (character_notes or "").strip()
         used_reference = True
@@ -322,7 +319,7 @@ def gerar_imagem_core(
                 f"Scene and action: {prompt_limpo}"
             )
             caminho_temp, seed_usada = gerar_com_hidream(prompt_hidream)
-            model_label = "HiDream-O1 + Visão IA"
+            model_label = "HiDream-O1 + descrição da referência (foto não enviada ao gerador)"
     else:
         prompt_final = prompt_limpo
         if (character_notes or "").strip():

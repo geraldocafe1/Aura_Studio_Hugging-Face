@@ -1335,7 +1335,7 @@
           <div>
             <label class="field-label">Motor de imagem</label>
             <div class="model-pills" style="grid-template-columns: 1fr;">
-              <button class="model-pill" id="pillHidream" disabled title="Foto de referencia requer um modelo de edicao de imagem">HiDream-O1 (texto apenas; sem foto como entrada)</button>
+              <button class="model-pill" id="pillHidream" onclick="selectRefModel('hidream-vision')">HiDream-O1 (usa descrição; não usa a foto como entrada)</button>
             </div>
             <div class="model-pills" style="margin-top:6px;">
               <button class="model-pill active" id="pillKontext" onclick="selectRefModel('flux-kontext')">FLUX Kontext (usa a foto como entrada)</button>
