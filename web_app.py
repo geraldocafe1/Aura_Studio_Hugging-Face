@@ -230,7 +230,7 @@ def gerar_com_hidream(prompt: str) -> tuple[str, int | None]:
         fallback_client = obter_client("HiDream-ai/HiDream-I1-Dev", cache=True)
         resultado = fallback_client.predict(
             prompt=prompt,
-            aspect_ratio="1024x1024",
+            aspect_ratio="1:1",
             seed=-1,
             api_name="/generate_with_status",
         )
@@ -258,7 +258,10 @@ def gerar_imagem_core(
     fallback_note = None
 
     if ref_path is not None:
-        cfg = REF_MODEL_SPACES.get(ref_model, REF_MODEL_SPACES["hidream-vision"])
+        # Com uma foto ativa, nunca usar o gerador de texto puro: encaminhar para ediÃ§Ã£o com imagem.
+        if ref_model == "hidream-vision":
+            ref_model = "flux-kontext"
+        cfg = REF_MODEL_SPACES.get(ref_model, REF_MODEL_SPACES["flux-kontext"])
         desc_extra = (character_notes or "").strip()
         used_reference = True
 
@@ -266,8 +269,12 @@ def gerar_imagem_core(
             space_id = cfg["space_id"]
             model_label = cfg["label"]
             prompt_edit = (
-                f"Maintain the exact same character identity, face, hair, and distinctive features "
-                f"from the reference image{f' ({desc_extra})' if desc_extra else ''}. {prompt_limpo}"
+                "Use the uploaded reference image as the source image. Preserve the same person's identity "
+                "and recognizable facial features: face shape, eyes, nose, mouth, skin tone, age, and hair. "
+                "Keep the source image's visual style and realistic appearance. Change only the setting, "
+                "clothing or pose needed for the requested scene; do not replace the person with a new character. "
+                f"Additional appearance notes: {desc_extra or 'follow the reference image directly'}. "
+                f"Requested scene: {prompt_limpo}"
             )
             try:
                 client = obter_client(space_id, cache=True)
@@ -299,18 +306,12 @@ def gerar_imagem_core(
                     else None
                 )
             except Exception as e:
-                # Fallback automático sem ZeroGPU se a cota diária estiver esgotada
                 if "ZeroGPU" in str(e) or "quota" in str(e).lower():
-                    dna = desc_extra or analisar_personagem_com_visao(ref_path)
-                    prompt_hidream = (
-                        f"Consistent character portrait and scene. Character appearance: {dna}. "
-                        f"New scene/action: {prompt_limpo}"
-                    )
-                    caminho_temp, seed_usada = gerar_com_hidream(prompt_hidream)
-                    model_label = "HiDream-O1 + Visão IA (fallback)"
-                    fallback_note = "ZeroGPU sem cota — gerado automaticamente com HiDream-O1 + Visão IA."
-                else:
-                    raise
+                    raise RuntimeError(
+                        "A cota do modelo de edição de imagem foi atingida. A geração foi interrompida "
+                        "para não substituir sua foto por uma geração baseada apenas em texto."
+                    ) from e
+                raise
         else:
             # Padrão sem ZeroGPU: extrai/usa DNA visual do personagem + HiDream-O1
             dna = desc_extra
@@ -338,6 +339,7 @@ def gerar_imagem_core(
         "prompt": prompt_limpo,
         "model": model_label,
         "used_reference": used_reference,
+        "reference_id": reference_id if used_reference else None,
         "seed": seed_usada,
         "note": fallback_note,
         "created_at": datetime.now().strftime("%d/%m %H:%M"),
@@ -370,7 +372,7 @@ class GenerateImageRequest(BaseModel):
     reference_id: str | None = None
     use_reference: bool = True
     character_notes: str = ""
-    ref_model: str = "hidream-vision"
+    ref_model: str = "flux-kontext"
 
 
 @app.get("/", response_class=HTMLResponse)
